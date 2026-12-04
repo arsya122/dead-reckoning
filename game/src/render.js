@@ -17,6 +17,7 @@ export function createRenderer(canvas) {
     return lines.length;
   }
   function playHud(st) {
+    if (st.coverShot) { coverPlayHud(st); return; }
     const { ship } = st;
     ctx.fillStyle = '#071526e8'; ctx.fillRect(18, 16, 1244, 155);
     label('SV WINCH', 38, 52, TYPE.Heading, PALETTE.tug, 240);
@@ -33,29 +34,92 @@ export function createRenderer(canvas) {
     for (const entry of st.log.slice(0, 2)) { const lines = label(entry, 38, y, TYPE.Info, PALETTE.text, 870); y += lines * 34 + 6; }
     if (st.scan) { ctx.strokeStyle = PALETTE.salvage; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(640, 360, st.scan.radius, 0, Math.PI * 2); ctx.stroke(); }
   }
+  function coverPlayHud(st) {
+    const { ship } = st;
+    ctx.fillStyle = '#071526ed'; ctx.fillRect(18, 16, 1244, 226);
+    label('SV WINCH · TOW IN PROGRESS', 38, 54, TYPE.Heading, PALETTE.tug, 850);
+    label(`FUEL ${ship.fuel.toFixed(1)} t · SOL ${st.sol}/9`, 38, 95, TYPE.Numeric, PALETTE.text, 410);
+    label(`SOULS ${st.tow?.crew ?? st.souls}/240`, 470, 95, TYPE.Numeric, PALETTE.salvage, 330);
+    label('NAV · ANCHOR', 830, 95, TYPE.Numeric, PALETTE.text, 390);
+    label(`TOW ${st.tow?.mass.toFixed(1) ?? '0.0'} t · BURN +${st.tow ? Math.round(st.tow.mass / 48 * 100) : 0}%`, 38, 136, TYPE.Numeric, PALETTE.salvage, 570);
+    label(`FLARE IN ${Math.ceil(st.flareIn)} s — TOWED HULLS BURN 2× FASTER`, 38, 176, TYPE.Numeric, PALETTE.flare, 1190);
+    label('A/D TURN · W THRUST · S REVERSE · E GRAPPLE · Q STRIP · SPACE SCAN · X CUT', 38, 216, TYPE.Info, PALETTE.text, 1190);
+
+    ctx.fillStyle = '#101d2bf2'; ctx.fillRect(18, 486, 742, 187);
+    label('SALVAGE LOG', 38, 522, TYPE.Emphasis, PALETTE.salvage, 700);
+    let logY = 568;
+    for (const entry of st.log.slice(0, 2)) { const lines = label(entry, 38, logY, TYPE.Info, PALETTE.text, 700); logY += lines * 34 + 4; }
+
+    ctx.fillStyle = '#101d2bf2'; ctx.fillRect(778, 486, 484, 187);
+    label('ROUTE HOME · ANCHOR', 800, 522, TYPE.Emphasis, PALETTE.flare, 440);
+    label('A DIRECT · 5.0 t · 2.2 SOL', 800, 560, TYPE.Info, PALETTE.text, 440);
+    label('B SLINGSHOT · 1.9 t · 4.9 SOL', 800, 594, TYPE.Info, PALETTE.salvage, 440);
+    label('CARRION · MERIDIAN IN 12 h', 800, 636, TYPE.Info, PALETTE.tug, 440);
+    ctx.fillStyle = '#071526'; ctx.fillRect(0, 680, 1280, 40);
+    label('12 HULKS · 3 SECTORS · 41 SOULS · 1 FLARE', 270, 711, TYPE.Numeric, PALETTE.text, 740);
+  }
   function drawWorld(st) {
-    const { ship, map } = st, ox = ship.x - 640, oy = ship.y - 360;
+    const { ship, map } = st;
+    const cover = Boolean(st.coverShot), zoom = cover ? 1.1 : 1;
+    const biasX = cover ? 100 : 0, biasY = cover ? 80 : 0;
+    const project = (x, y) => ({ x:640 + (x - ship.x) * zoom + biasX, y:360 + (y - ship.y) * zoom + biasY });
     ctx.fillStyle = PALETTE.space; ctx.fillRect(0, 0, 1280, 720);
-    for (const star of starSeed) { ctx.fillStyle = star.r === 2 ? '#a7b6c6' : '#536b86'; ctx.fillRect((star.x - ox + 6000) % 6000 % 1280, (star.y - oy + 6000) % 6000 % 720, star.r, star.r); }
-    for (const planet of map.planets) {
-      const x = planet.x - ox, y = planet.y - oy, glow = ctx.createRadialGradient(x - 30, y - 30, 5, x, y, planet.radius);
-      glow.addColorStop(0, '#d3c8a9'); glow.addColorStop(.4, planet.color); glow.addColorStop(1, '#182537');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, planet.radius, 0, Math.PI * 2); ctx.fill();
+    for (const star of starSeed) {
+      ctx.fillStyle = star.r === 2 ? '#a7b6c6' : '#536b86';
+      if (cover) {
+        const point = project(star.x, star.y), x = (point.x % 1280 + 1280) % 1280, y = (point.y % 720 + 720) % 720;
+        ctx.fillRect(x, y, star.r, star.r);
+      } else ctx.fillRect((star.x - (ship.x - 640) + 6000) % 6000 % 1280, (star.y - (ship.y - 360) + 6000) % 6000 % 720, star.r, star.r);
     }
-    if (st.target) { ctx.strokeStyle = '#f2b94b99'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(640, 360); ctx.lineTo(st.target.x - ox, st.target.y - oy); ctx.stroke(); }
+    for (const planet of map.planets) {
+      const point = project(planet.x, planet.y), radius = planet.radius * zoom;
+      const x = point.x, y = point.y, glow = ctx.createRadialGradient(x - 30 * zoom, y - 30 * zoom, 5, x, y, radius);
+      glow.addColorStop(0, '#d3c8a9'); glow.addColorStop(.4, planet.color); glow.addColorStop(1, '#182537');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
+    }
+    if (st.target) {
+      const shipPoint = project(ship.x, ship.y), targetPoint = project(st.target.x, st.target.y);
+      ctx.strokeStyle = '#f2b94bcc'; ctx.lineWidth = cover ? 3 : 2;
+      if (cover) ctx.setLineDash([12, 10]);
+      ctx.beginPath(); ctx.moveTo(shipPoint.x, shipPoint.y); ctx.lineTo(targetPoint.x, targetPoint.y); ctx.stroke();
+      if (cover) ctx.setLineDash([]);
+    }
     for (const hulk of map.hulks) {
       if (!['lost', 'towed'].includes(hulk.state)) continue;
-      const x = hulk.x - ox, y = hulk.y - oy; ctx.fillStyle = hulk.scanned ? PALETTE.salvage : '#a96b50';
-      ctx.beginPath(); ctx.arc(x, y, hulk === st.tow ? 24 : 14, 0, Math.PI * 2); ctx.fill();
-      if (hulk.scanned || st.target?.name === hulk.name) label(hulk.name, x + 20, y, TYPE.Info, PALETTE.text, 240);
+      const point = project(hulk.x, hulk.y), x = point.x, y = point.y;
+      if (cover && hulk === st.tow) {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(-0.18);
+        ctx.fillStyle = '#874532'; ctx.beginPath(); ctx.moveTo(-92, -34); ctx.lineTo(-66, -62); ctx.lineTo(38, -58); ctx.lineTo(88, -28); ctx.lineTo(82, 37); ctx.lineTo(41, 59); ctx.lineTo(-66, 52); ctx.lineTo(-94, 20); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#ad6042'; ctx.beginPath(); ctx.moveTo(-72, -43); ctx.lineTo(30, -48); ctx.lineTo(70, -20); ctx.lineTo(63, 22); ctx.lineTo(30, 45); ctx.lineTo(-65, 39); ctx.lineTo(-79, 13); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#543b35'; ctx.fillRect(-53, -28, 37, 24); ctx.fillRect(2, -35, 43, 23); ctx.fillRect(-25, 12, 57, 23);
+        ctx.fillStyle = '#e39b5e'; ctx.fillRect(-68, 7, 10, 9); ctx.fillRect(50, -12, 11, 10);
+        ctx.strokeStyle = '#d58a5a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-88, 0); ctx.lineTo(-104, -14); ctx.moveTo(80, 5); ctx.lineTo(101, 16); ctx.stroke();
+        ctx.restore();
+        label('ASHLIGHT · 41 SOULS', x - 140, y - 72, TYPE.Info, PALETTE.text, 330);
+      } else {
+        ctx.fillStyle = hulk.scanned ? PALETTE.salvage : '#a96b50'; ctx.beginPath(); ctx.arc(x, y, hulk === st.tow ? 24 * zoom : 14, 0, Math.PI * 2); ctx.fill();
+        if (hulk.scanned || st.target?.name === hulk.name) label(hulk.name, x + 20, y, TYPE.Info, PALETTE.text, 240);
+      }
     }
-    ctx.save(); ctx.translate(640, 360); ctx.rotate(ship.angle);
-    if (ship.thrusting) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#f2b94b'; ctx.beginPath(); ctx.moveTo(-15, -7); ctx.lineTo(-54, 0); ctx.lineTo(-15, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+    const shipPoint = project(ship.x, ship.y);
+    const shipScale = cover ? 1.6 : 1;
+    if (cover && st.tow) {
+      const tail = { x:shipPoint.x - Math.cos(ship.angle) * 54 * shipScale, y:shipPoint.y - Math.sin(ship.angle) * 54 * shipScale };
+      const hulkPoint = project(st.tow.x, st.tow.y);
+      ctx.strokeStyle = '#f4eddc'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(hulkPoint.x - 82, hulkPoint.y + 5); ctx.stroke();
+    }
+    ctx.save(); ctx.translate(shipPoint.x, shipPoint.y); ctx.rotate(ship.angle); ctx.scale(shipScale, shipScale);
+    if (ship.thrusting) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#f2b94b'; ctx.beginPath(); ctx.moveTo(-15, -7); ctx.lineTo(-66, 0); ctx.lineTo(-15, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
     ctx.fillStyle = PALETTE.tug; ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(-17, -14); ctx.lineTo(-11, 0); ctx.lineTo(-17, 14); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#e2c28a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-15, 0); ctx.lineTo(-48, 0); ctx.stroke();
-    if (st.tow) { ctx.beginPath(); ctx.moveTo(-48, 0); ctx.lineTo(st.tow.x - ship.x, st.tow.y - ship.y); ctx.stroke(); }
+    if (st.tow && !cover) { ctx.beginPath(); ctx.moveTo(-48, 0); ctx.lineTo(st.tow.x - ship.x, st.tow.y - ship.y); ctx.stroke(); }
     ctx.restore();
-    const dock = map.anchor; ctx.fillStyle = '#73bd8c'; ctx.fillRect(dock.x - ox - 9, dock.y - oy - 9, 18, 18);
+    const dock = project(map.anchor.x, map.anchor.y);
+    if (cover) {
+      ctx.strokeStyle = PALETTE.salvage; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(dock.x, dock.y, 25, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = PALETTE.salvage; ctx.fillRect(dock.x - 10, dock.y - 10, 20, 20);
+      label('ANCHOR', dock.x + 32, dock.y + 10, TYPE.Info, PALETTE.salvage, 190);
+    } else { ctx.fillStyle = PALETTE.salvage; ctx.fillRect(dock.x - 9, dock.y - 9, 18, 18); }
     if (st.flare) { ctx.fillStyle = '#f2b94b12'; ctx.fillRect(0, 0, 1280, 720); }
   }
   function titleScreen(st) {

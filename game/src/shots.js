@@ -6,10 +6,14 @@ export function stageShot(name, seed = 1) {
   state.screen = scene === 'chart' ? 'board' : scene === 'manifest' ? 'manifest' : scene === 'end' ? 'end' : 'play';
   if (scene === 'cover') {
     const beacon = state.map.hulks[0];
-    state.elapsed = 28; state.sol = 1; state.ship.x = beacon.x - 190; state.ship.y = beacon.y;
-    state.ship.fuel = 41.2; state.ship.angle = 0; state.ship.thrusting = true;
-    state.target = { x:beacon.x, y:beacon.y, name:beacon.name };
-    state.flareIn = 19; state.log.unshift('SOL 1 BEACON LOCK · ASHLIGHT · 41 SOULS');
+    state.coverShot = true;
+    state.elapsed = 90; state.sol = 2;
+    state.ship.x = beacon.x - 330; state.ship.y = beacon.y + 70;
+    state.ship.fuel = 41.2; state.ship.angle = Math.atan2(state.map.anchor.y - state.ship.y, state.map.anchor.x - state.ship.x);
+    state.ship.thrusting = true;
+    state.tow = beacon; beacon.state = 'towed'; state.towed = 1;
+    state.target = { x:state.map.anchor.x, y:state.map.anchor.y, name:'ANCHOR' };
+    state.flareIn = 47; state.log.unshift('SOL 2 TOWED ASHLIGHT +41 SOULS −2.1 t FUEL');
   } else if (scene === 'manifest') {
     state.ship.fuel = 38.6;
     for (let i = 1; i <= 2; i += 1) { const rescued = state.map.hulks[i]; rescued.state = 'rescued'; state.souls += rescued.crew; rescued.crew = 0; state.rescued += 1; state.towed += 1; }
