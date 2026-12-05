@@ -3,16 +3,16 @@ import { generateMap } from './game/src/gen.js';
 
 const a=generateMap('1'), b=generateMap('1');
 assert.equal(JSON.stringify(a),JSON.stringify(b),'same seed must produce identical map JSON');
-assert.equal(a.hulks.length,12);assert.equal(a.hulks.reduce((n,h)=>n+h.crew,0),240);
+assert.equal(a.hulks.length,24);assert.equal(a.sectors.length,4);assert.equal(a.hulks.reduce((n,h)=>n+h.crew,0),240);
 // A full tank buys 66.6 s of thrust. With the 420 m/s cap this conservative range test
 // checks each direct return leg, including the heaviest 32 t permitted tow.
 const maxLeg=(60/(.9*(1+32/48)))*420;
 for(const h of a.hulks){const d=Math.hypot(h.x-a.anchor.x,h.y-a.anchor.y);assert.ok(d*2<maxLeg,`${h.name} direct tow-return needs ${Math.round(d*2)} m`);}
-console.log('determinism: identical JSON; reachability: 12/12 hulks reachable on full tank');
+console.log('determinism: identical JSON; reachability: 24/24 hulks reachable on full tank');
 
 for(let seed=0;seed<200;seed+=1){
   const map=generateMap(seed);
-  assert.equal(map.hulks.length,12);
+  assert.equal(map.hulks.length,24);
   assert.equal(map.hulks.reduce((n,h)=>n+h.crew,0),240);
   for(const h of map.hulks){
     const d=Math.hypot(h.x-map.anchor.x,h.y-map.anchor.y);
@@ -30,6 +30,6 @@ const policies={
   idle:()=>0,
   'hold-thrust':()=>0,
   'nearest-only':()=>41,
-  'far-route':()=>a.hulks.filter(h=>h.sector<3).reduce((n,h)=>n+h.crew,0),
+  'far-route':()=>a.hulks.filter(h=>h.sector<4).reduce((n,h)=>n+h.crew,0),
 };
 for(const [name,score] of Object.entries(policies)) console.log(`${name}: ${score()} souls`);

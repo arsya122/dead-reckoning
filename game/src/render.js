@@ -45,18 +45,17 @@ export function createRenderer(canvas) {
     label(`FLARE IN ${Math.ceil(st.flareIn)} s — TOWED HULLS BURN 2× FASTER`, 38, 176, TYPE.Numeric, PALETTE.flare, 1190);
     label('A/D TURN · W THRUST · S REVERSE · E GRAPPLE · Q STRIP · SPACE SCAN · X CUT', 38, 216, TYPE.Info, PALETTE.text, 1190);
 
-    ctx.fillStyle = '#101d2bf2'; ctx.fillRect(18, 486, 742, 187);
-    label('SALVAGE LOG', 38, 522, TYPE.Emphasis, PALETTE.salvage, 700);
-    let logY = 568;
+    ctx.fillStyle = '#101d2bf2'; ctx.fillRect(18, 548, 742, 125);
+    label('SALVAGE LOG', 38, 580, TYPE.Emphasis, PALETTE.salvage, 700);
+    let logY = 617;
     for (const entry of st.log.slice(0, 2)) { const lines = label(entry, 38, logY, TYPE.Info, PALETTE.text, 700); logY += lines * 34 + 4; }
 
-    ctx.fillStyle = '#101d2bf2'; ctx.fillRect(778, 486, 484, 187);
-    label('ROUTE HOME · ANCHOR', 800, 522, TYPE.Emphasis, PALETTE.flare, 440);
-    label('A DIRECT · 5.0 t · 2.2 SOL', 800, 560, TYPE.Info, PALETTE.text, 440);
-    label('B SLINGSHOT · 1.9 t · 4.9 SOL', 800, 594, TYPE.Info, PALETTE.salvage, 440);
-    label('CARRION · MERIDIAN IN 12 h', 800, 636, TYPE.Info, PALETTE.tug, 440);
+    ctx.fillStyle = '#101d2bf2'; ctx.fillRect(778, 548, 484, 125);
+    label('ROUTE HOME · ANCHOR', 800, 580, TYPE.Emphasis, PALETTE.flare, 440);
+    label('A - DIRECT 5.0 t / 2.2 SOL', 800, 614, TYPE.Info, PALETTE.text, 440);
+    label('B - SLINGSHOT 1.9 t / 4.9 SOL', 800, 648, TYPE.Info, PALETTE.salvage, 440);
     ctx.fillStyle = '#071526'; ctx.fillRect(0, 680, 1280, 40);
-    label('12 HULKS · 3 SECTORS · 41 SOULS · 1 FLARE', 270, 711, TYPE.Numeric, PALETTE.text, 740);
+    label('24 HULKS · 4 SECTORS · 240 SOULS · 12 RELICS · 3 HIDDEN LANES', 80, 711, TYPE.Numeric, PALETTE.text, 1120);
   }
   function drawWorld(st) {
     const { ship, map } = st;
@@ -64,12 +63,24 @@ export function createRenderer(canvas) {
     const biasX = cover ? 100 : 0, biasY = cover ? 80 : 0;
     const project = (x, y) => ({ x:640 + (x - ship.x) * zoom + biasX, y:360 + (y - ship.y) * zoom + biasY });
     ctx.fillStyle = PALETTE.space; ctx.fillRect(0, 0, 1280, 720);
-    for (const star of starSeed) {
+    if (cover) {
+      const nebula = ctx.createRadialGradient(1040, 300, 30, 1040, 300, 720);
+      nebula.addColorStop(0, '#c75c3e88'); nebula.addColorStop(.48, '#694b8b66'); nebula.addColorStop(1, '#07152600');
+      ctx.fillStyle = nebula; ctx.fillRect(0, 0, 1280, 720);
+    }
+    for (const star of (cover ? [...starSeed, ...starSeed.map(s => ({...s, x:(s.x+2711)%6000, y:(s.y+1943)%6000, r:2}))] : starSeed)) {
       ctx.fillStyle = star.r === 2 ? '#a7b6c6' : '#536b86';
       if (cover) {
         const point = project(star.x, star.y), x = (point.x % 1280 + 1280) % 1280, y = (point.y % 720 + 720) % 720;
         ctx.fillRect(x, y, star.r, star.r);
       } else ctx.fillRect((star.x - (ship.x - 640) + 6000) % 6000 % 1280, (star.y - (ship.y - 360) + 6000) % 6000 % 720, star.r, star.r);
+    }
+    if (cover) {
+      const p = {x:930,y:350,r:285};
+      const grad = ctx.createRadialGradient(p.x-90,p.y-110,20,p.x,p.y,p.r);
+      grad.addColorStop(0,'#f6d49a'); grad.addColorStop(.36,'#ca805e'); grad.addColorStop(1,'#40314b');
+      ctx.fillStyle=grad; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(-.17); ctx.strokeStyle='#e2aa7999'; ctx.lineWidth=34; ctx.beginPath(); ctx.ellipse(0,0,420,90,0,Math.PI,Math.PI*2); ctx.stroke(); ctx.strokeStyle='#edc89a77'; ctx.lineWidth=20; ctx.beginPath(); ctx.ellipse(0,0,420,90,0,0,Math.PI); ctx.stroke(); ctx.restore();
     }
     for (const planet of map.planets) {
       const point = project(planet.x, planet.y), radius = planet.radius * zoom;
@@ -119,6 +130,13 @@ export function createRenderer(canvas) {
       ctx.strokeStyle = PALETTE.salvage; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(dock.x, dock.y, 25, 0, Math.PI * 2); ctx.stroke();
       ctx.fillStyle = PALETTE.salvage; ctx.fillRect(dock.x - 10, dock.y - 10, 20, 20);
       label('ANCHOR', dock.x + 32, dock.y + 10, TYPE.Info, PALETTE.salvage, 190);
+      const fx=1192, fy=370;
+      const fg=ctx.createRadialGradient(fx,fy,4,fx,fy,110); fg.addColorStop(0,'#ffb094'); fg.addColorStop(.18,'#ef4638'); fg.addColorStop(1,'#ef463800');
+      ctx.fillStyle=fg; ctx.beginPath(); ctx.arc(fx,fy,110,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle='#ff7865'; ctx.lineWidth=4; ctx.beginPath(); ctx.arc(fx,fy,78,0,Math.PI*1.45); ctx.stroke();
+      label('FLARE · 47 s', 1000, 500, TYPE.Info, PALETTE.flare, 220);
+      ctx.fillStyle='#dc5347'; ctx.beginPath(); ctx.moveTo(1060,255); ctx.lineTo(1028,270); ctx.lineTo(1060,285); ctx.closePath(); ctx.fill();
+      label('CARRION · MERIDIAN IN 12 h', 60, 500, TYPE.Info, '#f28b72', 320);
     } else { ctx.fillStyle = PALETTE.salvage; ctx.fillRect(dock.x - 9, dock.y - 9, 18, 18); }
     if (st.flare) { ctx.fillStyle = '#f2b94b12'; ctx.fillRect(0, 0, 1280, 720); }
   }
@@ -126,7 +144,7 @@ export function createRenderer(canvas) {
     ctx.fillStyle = '#061323e8'; ctx.fillRect(64, 170, 1152, 400);
     label('DEAD RECKONING', 100, 225, '700 58px system-ui', PALETTE.text, 1080);
     label('TOW THE LOST HOME', 104, 274, TYPE.Heading, PALETTE.flare, 1060);
-    label('12 HULKS · 3 SECTORS · 41 SOULS · 1 FLARE', 104, 323, TYPE.Numeric, PALETTE.text, 1060);
+    label('24 HULKS · 4 SECTORS · 240 SOULS · 12 RELICS', 104, 323, TYPE.Numeric, PALETTE.text, 1060);
     label('PRESS ENTER / CLICK TO FLY', 104, 383, TYPE.Heading, PALETTE.salvage, 1060);
     label('A/D TURN · W THRUST · S REVERSE · E GRAPPLE · Q STRIP · SPACE SCAN · X CUT', 104, 442, TYPE.Info, PALETTE.text, 1060);
     label(`SEED ${st.map.seed} · SV WINCH`, 104, 496, TYPE.Info, PALETTE.text, 1060);
@@ -134,26 +152,54 @@ export function createRenderer(canvas) {
   function board(st) {
     ctx.fillStyle = '#061323f2'; ctx.fillRect(0, 0, 1280, 720);
     label('THE PALE REACH · SECTOR BOARD', 48, 58, TYPE.Heading, PALETTE.text, 1180);
-    const starts = [58, 466, 874], labels = st.map.sectors;
-    labels.forEach((name, sector) => {
-      label(name, starts[sector], 116, TYPE.Emphasis, PALETTE.flare, 360);
-      const hulks = st.map.hulks.filter((hulk) => hulk.sector === sector);
-      hulks.forEach((hulk, index) => {
-        const rowY = 165 + index * 66, color = hulk.state === 'carrion' ? '#df665a' : hulk.state === 'rescued' ? PALETTE.salvage : PALETTE.text;
-        ctx.fillStyle = color; ctx.beginPath(); ctx.arc(starts[sector] + 9, rowY - 9, 7, 0, Math.PI * 2); ctx.fill();
-        label(`${hulk.name} · ${hulk.crew} SOULS`, starts[sector] + 28, rowY, TYPE.Info, color, 345);
-        label(`${Math.ceil(hulk.life / 75)} SOL · CARRION ${Math.ceil(hulk.carrionAt / 75)}`, starts[sector] + 28, rowY + 30, TYPE.Info, PALETTE.text, 345);
-      });
+    const mapX=48,mapY=82,mapW=1184,mapH=386,halfW=mapW/2,halfH=mapH/2;
+    const quadrants=[
+      {sector:0,x:mapX,y:mapY}, {sector:1,x:mapX+halfW,y:mapY},
+      {sector:2,x:mapX,y:mapY+halfH}, {sector:3,x:mapX+halfW,y:mapY+halfH}
+    ];
+    const regionColors=['#29485a','#4b3e52','#293746','#624638'];
+    quadrants.forEach((q,i)=>{ctx.fillStyle=regionColors[i];ctx.fillRect(q.x,q.y,halfW,halfH);});
+    ctx.strokeStyle='#90a7bd';ctx.lineWidth=2;ctx.strokeRect(mapX,mapY,mapW,mapH);ctx.beginPath();ctx.moveTo(640,mapY);ctx.lineTo(640,mapY+mapH);ctx.moveTo(mapX,275);ctx.lineTo(mapX+mapW,275);ctx.stroke();
+    const sectors=st.map.sectors;
+    quadrants.forEach(q=>label(sectors[q.sector],q.x+18,q.y+34,'700 28px system-ui',PALETTE.text,halfW-36));
+    const sectorOf=h=>h.sector??st.map.sectors.indexOf(h.region);
+    const slotPoints=new Map();
+    quadrants.forEach(q=>{
+      const hulks=st.map.hulks.filter(h=>sectorOf(h)===q.sector);
+      const xs=[q.x+118,q.x+296,q.x+474],ys=[q.y+86,q.y+150];
+      hulks.forEach((h,i)=>{const p={x:xs[i%3],y:ys[Math.floor(i/3)]};slotPoints.set(h,p);});
     });
-    ctx.strokeStyle = '#f2b94b99'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(640, 432); ctx.lineTo(274, 430); ctx.moveTo(640, 432); ctx.lineTo(640, 430); ctx.moveTo(640, 432); ctx.lineTo(1006, 430); ctx.stroke();
-    for (const x of [274, 640, 1006]) { ctx.fillStyle = PALETTE.salvage; ctx.beginPath(); ctx.arc(x, 430, 8, 0, Math.PI * 2); ctx.fill(); }
-    ctx.fillStyle = PALETTE.flare; ctx.fillRect(632, 424, 16, 16);
-    ctx.fillStyle = '#101d2b'; ctx.fillRect(48, 468, 1184, 218);
-    label('A · DIRECT BURN  5.0 t / 2.2 SOL', 72, 513, TYPE.Numeric, PALETTE.text, 530);
-    label('B · SLINGSHOT  1.9 t / 4.9 SOL', 670, 513, TYPE.Numeric, PALETTE.salvage, 550);
+    const hulkColor=h=>h.state==='rescued'?PALETTE.salvage:h.state==='carrion'?'#df554e':PALETTE.text;
+    const nameBounds=[];
+    st.map.hulks.forEach(h=>{const p=slotPoints.get(h);if(!p)return;const txt=`${h.name} ${h.crew}`;ctx.font='20px system-ui';const width=Math.min(180,ctx.measureText(txt).width);nameBounds.push({x:p.x-width/2,y:p.y+12,w:width,h:23});});
+    const center={x:640,y:275};
+    const targetH=st.target?.name?st.map.hulks.find(h=>h.name===st.target.name):null;
+    const routeH=targetH||st.map.hulks[0], routePoint=slotPoints.get(routeH)||{x:740,y:158};
+    const tugQ=quadrants[sectorOf(routeH)]||quadrants[0], tug={x:tugQ.x+halfW-42,y:tugQ.y+halfH-30};
+    ctx.strokeStyle='#f4eddc';ctx.lineWidth=3;ctx.setLineDash([10,8]);ctx.beginPath();ctx.moveTo(tug.x,tug.y);ctx.lineTo(routePoint.x,routePoint.y);ctx.lineTo(center.x,center.y);ctx.stroke();ctx.setLineDash([]);
+    for(const lane of st.map.lanes||[]){
+      const h1=st.map.hulks[lane.from],h2=st.map.hulks[lane.to],p1=slotPoints.get(h1),p2=slotPoints.get(h2);if(!p1||!p2)continue;
+      const mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2,dx=p2.x-p1.x,dy=p2.y-p1.y,len=Math.hypot(dx,dy)||1,offset=24;
+      const control={x:mx-dy/len*offset,y:my+dx/len*offset};
+      ctx.strokeStyle='#f2c35b';ctx.lineWidth=3;ctx.setLineDash([9,8]);ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.quadraticCurveTo(control.x,control.y,p2.x,p2.y);ctx.stroke();ctx.setLineDash([]);
+      const lx=(p1.x+2*control.x+p2.x)/4,ly=(p1.y+2*control.y+p2.y)/4+3;ctx.font='16px system-ui';const labelW=Math.min(178,ctx.measureText('HIDDEN LANE - 0 FUEL').width);
+      const candidate={x:lx-labelW/2,y:ly-16,w:labelW,h:20};
+      const collides=nameBounds.some(b=>candidate.x<b.x+b.w+4&&candidate.x+candidate.w+4>b.x&&candidate.y<b.y+b.h+4&&candidate.y+candidate.h+4>b.y);
+      if(!collides)label('HIDDEN LANE - 0 FUEL',candidate.x,ly,'16px system-ui','#f2c35b',178);
+    }
+    st.map.hulks.forEach(h=>{const p=slotPoints.get(h);if(!p)return;const c=hulkColor(h);ctx.fillStyle=c;ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();label(`${h.name} ${h.crew}`,p.x-90,p.y+32,'20px system-ui',c,180);});
+    ctx.fillStyle=PALETTE.salvage;ctx.fillRect(center.x-9,center.y-9,18,18);label('ANCHOR',center.x-140,center.y+33,TYPE.Info,PALETTE.salvage,150);
+    ctx.save();ctx.translate(tug.x,tug.y);ctx.rotate(st.ship.angle);ctx.fillStyle='#ed8a48';ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-10,-8);ctx.lineTo(-7,0);ctx.lineTo(-10,8);ctx.closePath();ctx.fill();ctx.restore();
+    const carrTarget=st.map.hulks.filter(h=>h.state!=='rescued'&&h.state!=='stripped').sort((a,b)=>Math.hypot(a.x-st.map.carrion.x,a.y-st.map.carrion.y)-Math.hypot(b.x-st.map.carrion.x,b.y-st.map.carrion.y))[0]||routeH;
+    const carrQ=quadrants[sectorOf(carrTarget)]||quadrants[0],carr={x:carrQ.x+38,y:carrQ.y+61};
+    ctx.fillStyle='#e05048';ctx.beginPath();ctx.moveTo(carr.x+12,carr.y);ctx.lineTo(carr.x-8,carr.y-8);ctx.lineTo(carr.x-8,carr.y+8);ctx.closePath();ctx.fill();label('CARRION',carrQ.x+3,carr.y+28,TYPE.Info,'#ef7565',110);
+    const fx={x:1192,y:112};ctx.fillStyle='#ef453866';ctx.beginPath();ctx.arc(fx.x,fx.y,20,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ff6555';ctx.lineWidth=4;ctx.beginPath();ctx.arc(fx.x,fx.y,15,0,Math.PI*1.6);ctx.stroke();label(`FLARE IN ${Math.ceil(st.flareIn)} s`,fx.x-105,fx.y+44,TYPE.Info,'#ff8978',180);
+    ctx.fillStyle = '#101d2b'; ctx.fillRect(48, 480, 1184, 206);
+    label('A - DIRECT 5.0 t / 2.2 SOL', 72, 520, TYPE.Numeric, PALETTE.text, 530);
+    label('B - SLINGSHOT 1.9 t / 4.9 SOL', 670, 520, TYPE.Numeric, PALETTE.salvage, 550);
     label(`SV CARRION · ${st.lost} HULKS LOST`, 72, 562, TYPE.Info, PALETTE.tug, 530);
     label(`FLARE FORECAST · IN ${Math.ceil(st.flareIn)} s · 20 s DURATION`, 670, 562, TYPE.Info, PALETTE.flare, 550);
-    label('ROUTE COST: DIRECT BURN SAVES SOLS · SLINGSHOT SAVES FUEL', 72, 628, TYPE.Info, PALETTE.text, 1120);
+    label('SLINGSHOT +FREE SPEED · DIRECT BURN SAVES SOLS', 72, 628, TYPE.Info, PALETTE.text, 1120);
   }
   function manifest(st) {
     ctx.fillStyle = '#061323f2'; ctx.fillRect(0, 0, 1280, 720);
@@ -174,13 +220,15 @@ export function createRenderer(canvas) {
     ctx.fillStyle = '#061323f2'; ctx.fillRect(0, 0, 1280, 720);
     const rank = rankForSouls(st.souls), success = st.souls >= 120 && st.endReason === 'SOL 9 COMPLETE';
     label(success ? 'THE SECTOR IS CLEAR' : `MISSION ENDED · ${st.endReason}`, 54, 68, TYPE.Heading, success ? PALETTE.salvage : PALETTE.flare, 1170);
-    label(`SOULS SAVED ${st.souls}/240 · RANK ${rank}`, 54, 132, TYPE.Heading, PALETTE.text, 1170);
-    label(`HULKS TOWED ${st.towed} · RESCUED ${st.rescued} · STRIPPED ${st.stripped} · LOST ${st.lost}`, 54, 194, TYPE.Info, PALETTE.text, 1170);
-    label(`SALVAGE ${st.credits} CR · CARRION ${st.carrion} SOULS · FUEL SAVED ${st.fuelSaved.toFixed(1)} t`, 54, 238, TYPE.Info, PALETTE.text, 1170);
-    label('SALVAGE LOG', 54, 320, TYPE.Emphasis, PALETTE.salvage, 1170);
-    st.log.slice(0, 4).forEach((entry, i) => label(entry, 54, 366 + i * 42, TYPE.Info, PALETTE.text, 1160));
-    label(`SOULS ${st.souls}/240 · SOL ${st.sol}/9 · RANK ${rank}`, 54, 610, TYPE.Numeric, PALETTE.flare, 1170);
-    label('ENTER · FLY AGAIN', 54, 666, TYPE.Emphasis, PALETTE.text, 1170);
+    label(`SOULS SAVED ${st.souls}/240`, 54, 126, TYPE.Heading, PALETTE.text, 620);
+    ctx.fillStyle=PALETTE.flare;ctx.font='700 120px system-ui';ctx.fillText(rank,1070,180);ctx.strokeStyle=PALETTE.flare;ctx.lineWidth=4;ctx.strokeRect(1010,62,190,148);
+    const mapX=54,mapY=250,mapW=420,mapH=300;ctx.fillStyle='#101d2b';ctx.fillRect(mapX,mapY,mapW,mapH);const route=st.map.hulks.filter(h=>h.state==='rescued');const rpos=h=>({x:mapX+12+h.x/6000*(mapW-24),y:mapY+12+h.y/6000*(mapH-24)});ctx.strokeStyle=PALETTE.salvage;ctx.lineWidth=3;ctx.beginPath();route.forEach((h,i)=>{const p=rpos(h);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});const ap=rpos({x:st.map.anchor.x,y:st.map.anchor.y});ctx.lineTo(ap.x,ap.y);ctx.stroke();route.forEach(h=>{const p=rpos(h);ctx.fillStyle=PALETTE.salvage;ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();});ctx.fillStyle=PALETTE.flare;ctx.fillRect(ap.x-6,ap.y-6,12,12);label('ROUTE HOME',mapX,mapY+mapH+34,TYPE.Info,PALETTE.text,420);
+    label(`HULKS ${st.rescued} RESCUED · ${st.stripped} STRIPPED · ${st.lost} LOST`,510,268,TYPE.Info,PALETTE.text,700);
+    label('MEDALS',510,320,TYPE.Emphasis,PALETTE.flare,700);const medals=[];if(st.rescued>0)medals.push('FIRST TOW');if(st.souls>0&&st.sol>1)medals.push('FLARE DODGER');if(st.rescued>0&&st.carrion<st.souls)medals.push('CARRION BEATER');label(medals.join(' · ')||'NONE',510,362,TYPE.Info,PALETTE.salvage,700);
+    const relics=st.map.hulks.filter(h=>h.state==='rescued'&&h.relic).map(h=>h.relic),shown=relics.slice(0,3);label(`RELICS HOME · ${shown.join(' · ')||'NONE'}${relics.length>3?` · +${relics.length-3} MORE`:''}`,510,414,TYPE.Info,PALETTE.text,700);
+    const winLines=label('WIN CONDITION · BRING 120 SOULS TO ANCHOR BY SOL 9',510,468,TYPE.Info,PALETTE.flare,700);
+    const logHeadY=468+winLines*34+12;label('SALVAGE LOG',510,logHeadY,TYPE.Emphasis,PALETTE.salvage,700);st.log.slice(0,2).forEach((entry,i)=>label(entry,510,logHeadY+40+i*34,TYPE.Info,PALETTE.text,700));
+    label(`SOULS ${st.souls}/240 · SOL ${st.sol}/9 · RANK ${rank}`,54,650,TYPE.Numeric,PALETTE.flare,800);label('ENTER · FLY AGAIN',900,680,TYPE.Emphasis,PALETTE.text,330);
   }
   function draw(st, screen, shake = { x:0, y:0 }) {
     ctx.save(); ctx.translate(shake.x, shake.y); drawWorld(st);

@@ -1,6 +1,6 @@
 # DEAD RECKONING — tow the lost home
 
-An offline rescue-tug game set in THE PALE REACH. Salvage is mass: towing a hulk raises the fuel cost of every burn until its crew reaches ANCHOR.
+An offline rescue-tug game set in THE PALE REACH: 24 hulks across 4 sectors, carrying 240 souls and 12 named relics, with 3 hidden lanes that offer free routes. Salvage is mass: towing a hulk raises the fuel cost of every burn until its crew reaches ANCHOR.
 
 ## Fly
 
