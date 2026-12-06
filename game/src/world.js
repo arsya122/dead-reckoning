@@ -1,4 +1,4 @@
-import { STEP, SHIP, SOL, UPGRADES } from './config.js';
+import { STEP, SHIP, SOL, UPGRADES, SURFACE } from './config.js';
 import { generateMap } from './gen.js';
 import { physicsStep } from './physics.js';
 import { addScan, tickScan } from './scan.js';
@@ -16,10 +16,22 @@ export function createWorld(seed = 1) {
     tow:null, elapsed:0, sol:1, souls:0, towed:0, rescued:0, stripped:0, lost:0, credits:0, carrion:0,
     flare:false, flareIn:47, screen:'title', target:null, route:'A', scan:null, log, paused:false,
     ended:false, endReason:'', fuelSaved:0, lastEvent:null,
+    surface:null, sitesDug:0, relicsFound:[], relicsHome:[], hiddenLanes:[], carrionRelics:0,
   };
   const say = (message) => { log.unshift(`SOL ${state.sol} ${message}`); log.length = Math.min(log.length, 20); };
   function reset() { const fresh = createWorld(seed).state; Object.assign(state, fresh); }
   function end(reason) { if (state.ended) return; state.ended = true; state.endReason = reason; say(reason); }
+  function land(hulk) {
+    if (state.surface || !hulk || dist(state.ship,hulk)>180 || hulk.state!=='lost') return false;
+    state.surface={worldId:hulk.id,worldName:hulk.name,roverX:90,landerX:90,battery:SURFACE.battery,dug:false};
+    say(`MULE LANDED · ${hulk.name} SURFACE`); state.lastEvent='discovery'; return true;
+  }
+  function liftOff() {
+    if (!state.surface) return false;
+    if (state.surface.relic) state.relicsHome.push(state.surface.relic);
+    say(`MULE LIFT-OFF · ${state.surface.worldName} · ${state.surface.dug?'SAMPLES TRANSFERRED':'NO SAMPLE'}`);
+    state.surface=null; return true;
+  }
 
   function purchaseUpgrade(key) {
     const item = UPGRADES[key];
@@ -36,6 +48,25 @@ export function createWorld(seed = 1) {
   function step(dt = STEP, input = {}) {
     if (state.ended || state.paused || state.screen === 'title') return state;
     state.lastEvent = null;
+    if (state.surface) {
+      const surface=state.surface, hulk=map.hulks[surface.worldId];
+      const drive=(input.drive||0);
+      if (drive && surface.battery>0) { surface.roverX=Math.max(24,Math.min(1256,surface.roverX+drive*SURFACE.speed*dt)); surface.battery=Math.max(0,surface.battery-Math.abs(drive)*SURFACE.driveDrain*SURFACE.speed*dt); }
+      if (Math.abs(surface.roverX-surface.landerX)<70) surface.battery=Math.min(SURFACE.battery,surface.battery+SURFACE.recharge*dt);
+      if (Math.abs(surface.roverX-surface.landerX)<70 && surface.relic) {
+        state.relicsHome.push(surface.relic); say(`SAMPLE TRANSFERRED · ${surface.relic} ABOARD MULE`); surface.relic=null; state.lastEvent='discovery';
+      }
+      if (input.dig && !hulk.digSite.dug && Math.abs(surface.roverX-hulk.digSite.x)<SURFACE.digRange && surface.battery>=SURFACE.digDrain) {
+        surface.battery-=SURFACE.digDrain; hulk.digSite.dug=true; surface.dug=true; state.sitesDug+=1;
+        const site=hulk.digSite;
+        if (site.relic) { surface.relic=site.relic; state.relicsFound.push(site.relic); }
+        if (site.signal) { const lane=map.lanes[Math.floor(hulk.id/8)]; if (lane&&!state.hiddenLanes.includes(lane.name)) { state.hiddenLanes.push(lane.name); say(`SIGNAL DECODED · NEW ROUTE ON THE STAR CHART · ${lane.name}`); } }
+        say(`DUG ${site.name}${site.relic?` · RELIC ${site.relic}`:''}${site.signal?' · SIGNAL DECODED':''}`); state.lastEvent='discovery';
+      }
+      if (input.lift) liftOff();
+      state.elapsed+=dt;
+      return state;
+    }
     state.elapsed += dt;
     state.sol = Math.min(9, 1 + Math.floor(state.elapsed / SOL));
     const nextFlare = 47 + Math.ceil(Math.max(0, state.elapsed - 47) / 90) * 90;
@@ -59,7 +90,7 @@ export function createWorld(seed = 1) {
       hulk.life = Math.max(0, hulk.life - dt);
       if (hulk.life === 0 && hulk.crew) { hulk.crew = 0; say(`${hulk.name} LIFE SUPPORT FAILED`); }
       if (state.elapsed >= hulk.carrionAt) {
-        hulk.state = 'carrion'; state.carrion += hulk.crew; hulk.crew = 0; state.lost += 1;
+        hulk.state = 'carrion'; state.carrion += hulk.crew; if (hulk.relic && !hulk.digSite.dug) state.carrionRelics += 1; hulk.crew = 0; state.lost += 1;
         say(`CARRION TOOK ${hulk.name}`); state.lastEvent = 'discovery';
       }
     }
@@ -69,6 +100,10 @@ export function createWorld(seed = 1) {
     tickScan(state, dt, say);
     if (input.scan) addScan(state);
 
+    if (input.land) {
+      const hulk=map.hulks.filter(item=>item.state==='lost').sort((a,b)=>dist(a,state.ship)-dist(b,state.ship))[0];
+      if (hulk) land(hulk);
+    }
     if (input.grapple && !state.tow) {
       const hulk = map.hulks.filter((item) => item.state === 'lost' && item.mass <= state.ship.towCapacity && dist(item, state.ship) < 60)
         .sort((a, b) => dist(a, state.ship) - dist(b, state.ship))[0];
@@ -94,5 +129,5 @@ export function createWorld(seed = 1) {
     else if (state.elapsed >= 675) end('SOL 9 COMPLETE');
     return state;
   }
-  return { state, step, reset, say, purchaseUpgrade };
+  return { state, step, reset, say, purchaseUpgrade, land, liftOff };
 }

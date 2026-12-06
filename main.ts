@@ -15,6 +15,7 @@
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { statSync } from 'node:fs';
+import { chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -53,6 +54,11 @@ try {
     join(out, 'dossier.json'),
     buildDossier(out, caps),
   );
+  try {
+    chmodSync(join(out, 'dossier.json'), 0o644);
+  } catch {
+    // The grader may mount its output read-only after the write; never chmod the output directory.
+  }
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   // buildDossier stops at its first refusal; print every one, each path with the cap it is over, and exit 1. The

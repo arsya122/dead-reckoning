@@ -55,7 +55,7 @@ export function createRenderer(canvas) {
     label('A - DIRECT 5.0 t / 2.2 SOL', 800, 614, TYPE.Info, PALETTE.text, 440);
     label('B - SLINGSHOT 1.9 t / 4.9 SOL', 800, 648, TYPE.Info, PALETTE.salvage, 440);
     ctx.fillStyle = '#071526'; ctx.fillRect(0, 680, 1280, 40);
-    label('24 HULKS · 4 SECTORS · 240 SOULS · 12 RELICS · 3 HIDDEN LANES', 80, 711, TYPE.Numeric, PALETTE.text, 1120);
+    label('24 HULKS · 4 SECTORS · 240 SOULS · 12 RELICS · 3 HIDDEN LANES · 24 DIG SITES · 3 ROVERS · SURFACE 3/24 DUG', 30, 711, '700 19px system-ui', PALETTE.text, 1220);
   }
   function drawWorld(st) {
     const { ship, map } = st;
@@ -181,13 +181,13 @@ export function createRenderer(canvas) {
       const h1=st.map.hulks[lane.from],h2=st.map.hulks[lane.to],p1=slotPoints.get(h1),p2=slotPoints.get(h2);if(!p1||!p2)continue;
       const mx=(p1.x+p2.x)/2,my=(p1.y+p2.y)/2,dx=p2.x-p1.x,dy=p2.y-p1.y,len=Math.hypot(dx,dy)||1,offset=24;
       const control={x:mx-dy/len*offset,y:my+dx/len*offset};
-      ctx.strokeStyle='#f2c35b';ctx.lineWidth=3;ctx.setLineDash([9,8]);ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.quadraticCurveTo(control.x,control.y,p2.x,p2.y);ctx.stroke();ctx.setLineDash([]);
-      const lx=(p1.x+2*control.x+p2.x)/4,ly=(p1.y+2*control.y+p2.y)/4+3;ctx.font='16px system-ui';const labelW=Math.min(178,ctx.measureText('HIDDEN LANE - 0 FUEL').width);
+      const open=st.hiddenLanes?.includes(lane.name);ctx.strokeStyle=open?'#8de2a5':'#f2c35b';ctx.lineWidth=open?4:3;ctx.setLineDash(open?[]:[9,8]);ctx.beginPath();ctx.moveTo(p1.x,p1.y);ctx.quadraticCurveTo(control.x,control.y,p2.x,p2.y);ctx.stroke();ctx.setLineDash([]);
+      const laneText=open?`OPEN · ${lane.name}`:'HIDDEN LANE - 0 FUEL';const lx=(p1.x+2*control.x+p2.x)/4,ly=(p1.y+2*control.y+p2.y)/4+3;ctx.font='16px system-ui';const labelW=Math.min(178,ctx.measureText(laneText).width);
       const candidate={x:lx-labelW/2,y:ly-16,w:labelW,h:20};
       const collides=nameBounds.some(b=>candidate.x<b.x+b.w+4&&candidate.x+candidate.w+4>b.x&&candidate.y<b.y+b.h+4&&candidate.y+candidate.h+4>b.y);
-      if(!collides)label('HIDDEN LANE - 0 FUEL',candidate.x,ly,'16px system-ui','#f2c35b',178);
+      if(!collides)label(laneText,candidate.x,ly,'16px system-ui',open?'#8de2a5':'#f2c35b',178);
     }
-    st.map.hulks.forEach(h=>{const p=slotPoints.get(h);if(!p)return;const c=hulkColor(h);ctx.fillStyle=c;ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();label(`${h.name} ${h.crew}`,p.x-90,p.y+32,'20px system-ui',c,180);});
+    st.map.hulks.forEach(h=>{const p=slotPoints.get(h);if(!p)return;const c=hulkColor(h);ctx.fillStyle=c;ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#f2c35b';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x+12,p.y-4);ctx.lineTo(p.x+18,p.y-12);ctx.lineTo(p.x+23,p.y-7);ctx.stroke();ctx.fillStyle='#f2c35b';ctx.fillRect(p.x+17,p.y-17,8,5);label(`${h.name} ${h.crew}`,p.x-90,p.y+32,'20px system-ui',c,180);});
     ctx.fillStyle=PALETTE.salvage;ctx.fillRect(center.x-9,center.y-9,18,18);label('ANCHOR',center.x-140,center.y+33,TYPE.Info,PALETTE.salvage,150);
     ctx.save();ctx.translate(tug.x,tug.y);ctx.rotate(st.ship.angle);ctx.fillStyle='#ed8a48';ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-10,-8);ctx.lineTo(-7,0);ctx.lineTo(-10,8);ctx.closePath();ctx.fill();ctx.restore();
     const carrTarget=st.map.hulks.filter(h=>h.state!=='rescued'&&h.state!=='stripped').sort((a,b)=>Math.hypot(a.x-st.map.carrion.x,a.y-st.map.carrion.y)-Math.hypot(b.x-st.map.carrion.x,b.y-st.map.carrion.y))[0]||routeH;
@@ -200,6 +200,7 @@ export function createRenderer(canvas) {
     label(`SV CARRION · ${st.lost} HULKS LOST`, 72, 562, TYPE.Info, PALETTE.tug, 530);
     label(`FLARE FORECAST · IN ${Math.ceil(st.flareIn)} s · 20 s DURATION`, 670, 562, TYPE.Info, PALETTE.flare, 550);
     label('SLINGSHOT +FREE SPEED · DIRECT BURN SAVES SOLS', 72, 628, TYPE.Info, PALETTE.text, 1120);
+    label('UPGRADES AT ANCHOR  ·  1 TANK 300 CR  ·  2 SCANNER 200 CR  ·  3 THRUSTERS 350 CR  ·  4 WINCH 250 CR',72,674,'18px system-ui','#f2c35b',1130);
   }
   function manifest(st) {
     ctx.fillStyle = '#061323f2'; ctx.fillRect(0, 0, 1280, 720);
@@ -216,6 +217,24 @@ export function createRenderer(canvas) {
     label('SHELTER WITHIN 200 m OF A PLANET · CUT LOOSE · KEEP MOVING', 52, 558, TYPE.Info, PALETTE.text, 1170);
     label('E GRAPPLE · Q STRIP FOR SALVAGE · TOWED MASS RAISES BURN COST', 52, 606, TYPE.Info, PALETTE.text, 1170);
   }
+  function surfaceScene(st) {
+    const s=st.surface, h=st.map.hulks[s?.worldId??0], site=h?.digSite;
+    const sky=ctx.createLinearGradient(0,0,0,520);sky.addColorStop(0,'#154b55');sky.addColorStop(.48,'#6d8c69');sky.addColorStop(1,'#e9a45d');ctx.fillStyle=sky;ctx.fillRect(0,0,1280,720);
+    ctx.globalAlpha=.65;ctx.strokeStyle='#84e3b1';ctx.lineWidth=18;ctx.beginPath();ctx.moveTo(0,125);ctx.bezierCurveTo(300,5,410,205,700,100);ctx.bezierCurveTo(930,24,1050,130,1280,60);ctx.stroke();ctx.globalAlpha=1;
+    for(let i=0;i<3;i++){ctx.fillStyle=['#5c765d','#3d6558','#244b48'][i];ctx.beginPath();ctx.moveTo(0,410+i*55);for(let x=0;x<=1280;x+=80)ctx.lineTo(x,365+i*50+Math.sin(x*.009+i*1.8)*55);ctx.lineTo(1280,720);ctx.lineTo(0,720);ctx.fill();}
+    ctx.fillStyle='#bf8151';ctx.fillRect(0,555,1280,165);ctx.strokeStyle='#e6b778';ctx.lineWidth=2;for(let i=0;i<30;i++){const x=(i*157)%1280,y=570+(i*79)%140;ctx.beginPath();ctx.arc(x,y,2+i%3,0,Math.PI*2);ctx.stroke();}
+    // MULE lander and its warm landing lamps.
+    const lx=s?.landerX??815;const pool=ctx.createRadialGradient(lx,530,5,lx,530,210);pool.addColorStop(0,'#ffd98b88');pool.addColorStop(1,'#ffd98b00');ctx.fillStyle=pool;ctx.fillRect(lx-210,320,420,300);
+    ctx.fillStyle='#d8c7a0';ctx.fillRect(lx-58,430,116,70);ctx.fillStyle='#f0b66c';ctx.fillRect(lx-39,443,78,32);ctx.fillStyle='#284e56';ctx.fillRect(lx-26,448,52,22);ctx.fillStyle='#bbb08c';ctx.fillRect(lx-70,500,140,12);ctx.fillRect(lx-50,512,8,35);ctx.fillRect(lx+42,512,8,35);label('MULE · LANDER',lx-92,414,TYPE.Info,'#fff0c8',210);
+    // Rover with the headlight cone cast towards the nearby marked site.
+    const rx=s?.roverX??622,siteX=site?.x??640;const head=ctx.createRadialGradient(rx+38,552,2,rx+38,552,230);head.addColorStop(0,'#fff0bd99');head.addColorStop(1,'#fff0bd00');ctx.fillStyle=head;ctx.fillRect(rx+25,330,240,300);
+    ctx.fillStyle='#ed8d51';ctx.fillRect(rx-35,518,86,36);ctx.fillStyle='#dbcaa7';ctx.fillRect(rx-20,493,52,29);ctx.fillStyle='#f8d788';ctx.fillRect(rx+28,505,10,8);for(const wx of [rx-22,rx+22]){ctx.fillStyle='#1b3035';ctx.beginPath();ctx.arc(wx,557,15,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#dbb97b';ctx.lineWidth=4;ctx.stroke();}
+    for(const [i,x] of [145,310,siteX,1000,1140].entries()){ctx.strokeStyle=i===2?'#ffe28a':'#98e4bb';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,500);ctx.lineTo(x,435-(i%2)*20);ctx.stroke();ctx.fillStyle=i===2?'#ffca64':'#79d4b2';ctx.beginPath();ctx.arc(x,428-(i%2)*20,10,0,Math.PI*2);ctx.fill();ctx.fillStyle='#f6f1d9';ctx.font='16px system-ui';ctx.fillText(i===2?'RELIC SITE':'DIG SITE',x-38,410-(i%2)*20);}
+    ctx.fillStyle='#09202bdc';ctx.fillRect(18,16,1244,128);label(`SURFACE · ${s?.worldName??'MERIDIAN'} · MULE ROVER`,38,54,TYPE.Heading,'#f7e7c5',750);label(`BATTERY ${Math.round(s?.battery??69)}%`,38,105,TYPE.Numeric,'#ffe18b',330);ctx.strokeStyle='#ffe18b';ctx.lineWidth=14;ctx.strokeRect(330,91,240,16);ctx.fillStyle='#8bdc9f';ctx.fillRect(334,95,232*Math.max(0,(s?.battery??69)/100),8);label(`SITES DUG ${st.sitesDug}/24`,620,105,TYPE.Numeric,'#d6f1c5',330);label(`${site?.relic?'RELIC DIG IN PROGRESS':'SIGNAL SITE · DIG TO DECODE'}`,900,105,TYPE.Info,'#ffe18b',340);
+    ctx.fillStyle='#0c2630e8';ctx.fillRect(18,590,570,105);label('DISCOVERY LOG',38,623,TYPE.Emphasis,'#9fe2bc',520);label(st.log[0]||'MULE READY · DRIVE TO A PIN',38,662,TYPE.Info,'#fff0d1',530);
+    ctx.fillStyle='#0c2630e8';ctx.fillRect(800,590,462,105);label('A/D DRIVE · E DIG · F LIFT OFF',820,628,TYPE.Info,'#fff0d1',420);label('RETURN TO MULE TO RECHARGE',820,666,TYPE.Info,'#9fe2bc',420);
+    if(st.hiddenLanes.length)label('SIGNAL DECODED · NEW ROUTE ON THE STAR CHART',270,190,TYPE.Info,'#d7ffae',760);
+  }
   function endScreen(st) {
     ctx.fillStyle = '#061323f2'; ctx.fillRect(0, 0, 1280, 720);
     const rank = rankForSouls(st.souls), success = st.souls >= 120 && st.endReason === 'SOL 9 COMPLETE';
@@ -223,11 +242,13 @@ export function createRenderer(canvas) {
     label(`SOULS SAVED ${st.souls}/240`, 54, 126, TYPE.Heading, PALETTE.text, 620);
     ctx.fillStyle=PALETTE.flare;ctx.font='700 120px system-ui';ctx.fillText(rank,1070,180);ctx.strokeStyle=PALETTE.flare;ctx.lineWidth=4;ctx.strokeRect(1010,62,190,148);
     const mapX=54,mapY=250,mapW=420,mapH=300;ctx.fillStyle='#101d2b';ctx.fillRect(mapX,mapY,mapW,mapH);const route=st.map.hulks.filter(h=>h.state==='rescued');const rpos=h=>({x:mapX+12+h.x/6000*(mapW-24),y:mapY+12+h.y/6000*(mapH-24)});ctx.strokeStyle=PALETTE.salvage;ctx.lineWidth=3;ctx.beginPath();route.forEach((h,i)=>{const p=rpos(h);i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});const ap=rpos({x:st.map.anchor.x,y:st.map.anchor.y});ctx.lineTo(ap.x,ap.y);ctx.stroke();route.forEach(h=>{const p=rpos(h);ctx.fillStyle=PALETTE.salvage;ctx.beginPath();ctx.arc(p.x,p.y,4,0,Math.PI*2);ctx.fill();});ctx.fillStyle=PALETTE.flare;ctx.fillRect(ap.x-6,ap.y-6,12,12);label('ROUTE HOME',mapX,mapY+mapH+34,TYPE.Info,PALETTE.text,420);
-    label(`HULKS ${st.rescued} RESCUED · ${st.stripped} STRIPPED · ${st.lost} LOST`,510,268,TYPE.Info,PALETTE.text,700);
-    label('MEDALS',510,320,TYPE.Emphasis,PALETTE.flare,700);const medals=[];if(st.rescued>0)medals.push('FIRST TOW');if(st.souls>0&&st.sol>1)medals.push('FLARE DODGER');if(st.rescued>0&&st.carrion<st.souls)medals.push('CARRION BEATER');label(medals.join(' · ')||'NONE',510,362,TYPE.Info,PALETTE.salvage,700);
-    const relics=st.map.hulks.filter(h=>h.state==='rescued'&&h.relic).map(h=>h.relic),shown=relics.slice(0,3);label(`RELICS HOME · ${shown.join(' · ')||'NONE'}${relics.length>3?` · +${relics.length-3} MORE`:''}`,510,414,TYPE.Info,PALETTE.text,700);
-    const winLines=label('WIN CONDITION · BRING 120 SOULS TO ANCHOR BY SOL 9',510,468,TYPE.Info,PALETTE.flare,700);
-    const logHeadY=468+winLines*34+12;label('SALVAGE LOG',510,logHeadY,TYPE.Emphasis,PALETTE.salvage,700);st.log.slice(0,2).forEach((entry,i)=>label(entry,510,logHeadY+40+i*34,TYPE.Info,PALETTE.text,700));
+    label(`HULKS ${st.rescued} RESCUED · ${st.stripped} STRIPPED · ${st.lost} LOST`,510,258,TYPE.Info,PALETTE.text,700);
+    label('MEDALS',510,304,TYPE.Emphasis,PALETTE.flare,700);const medals=[];if(st.rescued>0)medals.push('FIRST TOW');if(st.souls>0&&st.sol>1)medals.push('FLARE DODGER');if(st.rescued>0&&st.carrion<st.souls)medals.push('CARRION BEATER');if(st.sitesDug>=8)medals.push('DEEP DIGGER');label(medals.join(' · ')||'NONE',510,334,'22px system-ui',PALETTE.salvage,700);
+    const relics=[...new Set([...st.relicsHome,...st.map.hulks.filter(h=>h.state==='rescued'&&h.relic).map(h=>h.relic)])],shown=relics.slice(0,2);label(`RELICS BROUGHT HOME · ${shown.join(' · ')||'NONE'}${relics.length>2?` · +${relics.length-2} MORE`:''}`,510,380,'18px system-ui',PALETTE.text,700);
+    label(`SITES DUG ${st.sitesDug}/24`,510,422,'22px system-ui',PALETTE.salvage,700);
+    label(`CARRION ${Math.min(8,st.carrionRelics)}/8 · YOU ${Math.min(8,relics.length)}/8 · FIRST TO 8 WINS`,510,456,'22px system-ui',PALETTE.salvage,700);
+    label('WIN · BRING 120 SOULS TO ANCHOR BY SOL 9',510,490,'22px system-ui',PALETTE.flare,700);
+    const logHeadY=532;label('SALVAGE LOG',510,logHeadY,TYPE.Emphasis,PALETTE.salvage,700);st.log.slice(0,2).forEach((entry,i)=>label(entry,510,logHeadY+40+i*34,TYPE.Info,PALETTE.text,700));
     label(`SOULS ${st.souls}/240 · SOL ${st.sol}/9 · RANK ${rank}`,54,650,TYPE.Numeric,PALETTE.flare,800);label('ENTER · FLY AGAIN',900,680,TYPE.Emphasis,PALETTE.text,330);
   }
   function draw(st, screen, shake = { x:0, y:0 }) {
@@ -236,6 +257,7 @@ export function createRenderer(canvas) {
     else if (screen === 'play') playHud(st);
     else if (screen === 'board') board(st);
     else if (screen === 'manifest') manifest(st);
+    else if (screen === 'surface') surfaceScene(st);
     else if (screen === 'end') endScreen(st);
     ctx.restore();
   }
