@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { generateMap } from './game/src/gen.js';
 import { createWorld, STEP } from './game/src/world.js';
-import { SURFACE } from './game/src/config.js';
+import { SURFACE, ROVERS } from './game/src/config.js';
 
 const a=generateMap('1'), b=generateMap('1');
 assert.equal(JSON.stringify(a),JSON.stringify(b),'same seed must produce identical map JSON');
@@ -23,3 +23,13 @@ world.step(STEP,{dig:true});assert.equal(st.sitesDug,1);assert.equal(st.surface.
 while(st.surface.roverX>st.surface.landerX+60)world.step(STEP,{drive:-1});const before=st.surface.battery;world.step(1,{drive:0});assert.ok(st.surface.battery>before,'lander recharges rover');
 const found=st.relicsHome[0];assert.equal(found,site.relic,'lander transfers the sample');world.liftOff();assert.equal(st.surface,null);assert.ok(st.relicsHome.includes(found),'lift-off retains transferred relic');
 console.log(`rover: landed at ${target.digSite.name}; drove to dig; found ${found}; log entry; returned, recharged, transferred sample, and lifted off`);
+for(const [name,spec] of Object.entries(ROVERS)){
+  const sim=createWorld(1), s=sim.state, relicWorld=s.map.hulks.find(h=>h.digSite.relic);
+  s.screen='play';s.ship.x=relicWorld.x;s.ship.y=relicWorld.y;assert.ok(sim.land(relicWorld),`${name} land at relic world`);
+  assert.ok(sim.selectRover(name),`${name} selectable beside lander`);assert.equal(s.surface.battery,spec.battery);
+  s.surface.roverX=relicWorld.digSite.x;const before=s.surface.battery;sim.step(STEP,{dig:true});
+  assert.equal(s.surface.relic,relicWorld.digSite.relic,`${name} digs named relic`);
+  assert.ok(Math.abs((before-s.surface.battery)-SURFACE.digDrain/spec.dig)<1e-8,`${name} dig power applies`);
+  assert.equal(s.sitesDug,1);
+}
+console.log('rover classes: MULE, SKIFF, DART each selected at lander and dug a relic with class battery and dig values');

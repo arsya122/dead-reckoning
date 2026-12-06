@@ -1,4 +1,4 @@
-import { STEP, SHIP, SOL, UPGRADES, SURFACE } from './config.js';
+import { STEP, SHIP, SOL, UPGRADES, SURFACE, ROVERS } from './config.js';
 import { generateMap } from './gen.js';
 import { physicsStep } from './physics.js';
 import { addScan, tickScan } from './scan.js';
@@ -23,8 +23,13 @@ export function createWorld(seed = 1) {
   function end(reason) { if (state.ended) return; state.ended = true; state.endReason = reason; say(reason); }
   function land(hulk) {
     if (state.surface || !hulk || dist(state.ship,hulk)>180 || hulk.state!=='lost') return false;
-    state.surface={worldId:hulk.id,worldName:hulk.name,roverX:90,landerX:90,battery:SURFACE.battery,dug:false};
+    state.surface={worldId:hulk.id,worldName:hulk.name,roverX:90,landerX:90,battery:ROVERS.MULE.battery,rover:'MULE',dug:false};
     say(`MULE LANDED · ${hulk.name} SURFACE`); state.lastEvent='discovery'; return true;
+  }
+  function selectRover(name) {
+    const surface=state.surface, spec=ROVERS[name];
+    if (!surface || !spec || Math.abs(surface.roverX-surface.landerX)>=70) return false;
+    surface.rover=name; surface.battery=spec.battery; say(`${name} ROVER SELECTED · BATTERY ${spec.battery}%`); return true;
   }
   function liftOff() {
     if (!state.surface) return false;
@@ -50,14 +55,16 @@ export function createWorld(seed = 1) {
     state.lastEvent = null;
     if (state.surface) {
       const surface=state.surface, hulk=map.hulks[surface.worldId];
+      const rover=ROVERS[surface.rover]||ROVERS.MULE;
       const drive=(input.drive||0);
-      if (drive && surface.battery>0) { surface.roverX=Math.max(24,Math.min(1256,surface.roverX+drive*SURFACE.speed*dt)); surface.battery=Math.max(0,surface.battery-Math.abs(drive)*SURFACE.driveDrain*SURFACE.speed*dt); }
+      if (drive && surface.battery>0) { surface.roverX=Math.max(24,Math.min(1256,surface.roverX+drive*SURFACE.speed*rover.speed*dt)); surface.battery=Math.max(0,surface.battery-Math.abs(drive)*SURFACE.driveDrain*SURFACE.speed*rover.speed*dt); }
       if (Math.abs(surface.roverX-surface.landerX)<70) surface.battery=Math.min(SURFACE.battery,surface.battery+SURFACE.recharge*dt);
       if (Math.abs(surface.roverX-surface.landerX)<70 && surface.relic) {
-        state.relicsHome.push(surface.relic); say(`SAMPLE TRANSFERRED · ${surface.relic} ABOARD MULE`); surface.relic=null; state.lastEvent='discovery';
+        state.relicsHome.push(surface.relic); say(`SAMPLE TRANSFERRED · ${surface.relic} ABOARD ${surface.rover}`); surface.relic=null; state.lastEvent='discovery';
       }
-      if (input.dig && !hulk.digSite.dug && Math.abs(surface.roverX-hulk.digSite.x)<SURFACE.digRange && surface.battery>=SURFACE.digDrain) {
-        surface.battery-=SURFACE.digDrain; hulk.digSite.dug=true; surface.dug=true; state.sitesDug+=1;
+      const digCost=SURFACE.digDrain/rover.dig;
+      if (input.dig && !hulk.digSite.dug && Math.abs(surface.roverX-hulk.digSite.x)<SURFACE.digRange && surface.battery>=digCost) {
+        surface.battery-=digCost; hulk.digSite.dug=true; surface.dug=true; state.sitesDug+=1;
         const site=hulk.digSite;
         if (site.relic) { surface.relic=site.relic; state.relicsFound.push(site.relic); }
         if (site.signal) { const lane=map.lanes[Math.floor(hulk.id/8)]; if (lane&&!state.hiddenLanes.includes(lane.name)) { state.hiddenLanes.push(lane.name); say(`SIGNAL DECODED · NEW ROUTE ON THE STAR CHART · ${lane.name}`); } }
@@ -129,5 +136,5 @@ export function createWorld(seed = 1) {
     else if (state.elapsed >= 675) end('SOL 9 COMPLETE');
     return state;
   }
-  return { state, step, reset, say, purchaseUpgrade, land, liftOff };
+  return { state, step, reset, say, purchaseUpgrade, land, liftOff, selectRover };
 }

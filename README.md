@@ -6,7 +6,7 @@ An offline rescue-tug game set in THE PALE REACH: 24 hulks across 4 sectors, car
 
 - Enter or click to start; A/D or ←/→ rotate, W/↑ thrust, S/↓ reverse.
 - E grapples nearby hulks, Q strips a nearby hulk for salvage, Space sends a scan ping, X cuts a tow loose.
-- M opens the sector board, C opens the upgrade manifest, P/Esc pauses. Near a hulk, F lands the MULE rover; on the surface A/D drive, E digs marked sites, and F lifts off. Return to the lander to recharge and transfer relics.
+- M opens the sector board, C opens the upgrade manifest, P/Esc pauses. Near a hulk, F lands the rover; on the surface A/D drive, E digs marked sites, and F lifts off. Return to the lander to recharge and transfer relics. At the lander, 1/2/3 select the rover class: MULE (100% battery), SKIFF (70%, 1.5x speed), DART (50%, 2x dig).
 - Use `?seed=1` for a repeatable sector, or `?shot=cover|chart|rover|end&seed=1` for a staged frame.
 - At ANCHOR, open the manifest with C and press 1–4 to buy the listed upgrades with credits earned by stripping hulks.
 
